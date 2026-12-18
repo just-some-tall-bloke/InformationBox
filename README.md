@@ -1,12 +1,10 @@
 # Information Box – Modern IT Self-Service for Windows
 
-Information Box is available as portable EXE builds from GitHub Releases (no MSIX required).
+Build Information Box from source on Windows using the [Build & Run](#build--run) instructions below. No packaged releases are currently published on GitHub.
 
 ### Project Information
 [![build](https://github.com/EvotecIT/InformationBox/actions/workflows/ci.yml/badge.svg)](https://github.com/EvotecIT/InformationBox/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/EvotecIT/InformationBox/branch/main/graph/badge.svg)](https://codecov.io/gh/EvotecIT/InformationBox)
-[![release](https://img.shields.io/github/v/release/EvotecIT/InformationBox?display_name=tag)](https://github.com/EvotecIT/InformationBox/releases)
-[![downloads](https://img.shields.io/github/downloads/EvotecIT/InformationBox/total.svg)](https://github.com/EvotecIT/InformationBox/releases)
+[![codecov](https://codecov.io/gh/EvotecIT/InformationBox/branch/master/graph/badge.svg)](https://codecov.io/gh/EvotecIT/InformationBox)
 [![top language](https://img.shields.io/github/languages/top/EvotecIT/InformationBox.svg)](https://github.com/EvotecIT/InformationBox)
 [![code size](https://img.shields.io/github/languages/code-size/EvotecIT/InformationBox.svg)](https://github.com/EvotecIT/InformationBox)
 [![license](https://img.shields.io/github/license/EvotecIT/InformationBox.svg)](https://github.com/EvotecIT/InformationBox)
@@ -18,10 +16,11 @@ Information Box is available as portable EXE builds from GitHub Releases (no MSI
 [![Threads](https://img.shields.io/badge/Threads-@PrzemyslawKlys-000000.svg?logo=Threads&logoColor=White)](https://www.threads.net/@przemyslaw.klys)
 [![Discord](https://img.shields.io/discord/508328927853281280?style=flat-square&label=discord%20chat)](https://evo.yt/discord)
 
-Modern, secret-free IT self-service desktop app for Windows. Shows device/account/network status, warns about password expiry, exposes tenant-aware quick links, and ships with built-in “Fix” actions for common end-user issues. Portable-friendly, multi-tenant, and themeable.
+Modern IT self-service desktop app for Windows. Shows device/account/network status, warns about password expiry, exposes tenant-aware quick links, and ships with built-in “Fix” actions for common end-user issues. Portable-friendly, multi-tenant, and themeable.
 
 ## Contents
 - [Highlights](#highlights)
+- [Application Tabs](#application-tabs)
 - [Build & Run](#build--run)
 - [Deployment Flavors](#deployment-flavors)
 - [Configuration Overview](#configuration-overview)
@@ -30,25 +29,69 @@ Modern, secret-free IT self-service desktop app for Windows. Shows device/accoun
 - [Feature Flags](#feature-flags)
 - [Links, Zones, and Local Sites](#links-zones-and-local-sites)
 - [Fix Actions](#fix-actions)
+- [One-time passwords](#one-time-passwords)
 - [Password Policy](#password-policy)
 - [Tenant Overrides](#tenant-overrides)
 - [Development & Tests](#development--tests)
 - [License](#license)
 
 ## Highlights
-- Cross-tenant, secret-free: works with Graph when available, degrades gracefully offline/LDAP.
+- Cross-tenant status without embedded credentials: works with Graph when available, degrades gracefully offline/LDAP.
 - Built-in dense mode (default) for compact UI; configurable window size/placement per tenant.
-- “Fix” tab ships with typed, AOT-friendly built-ins (OneDrive/Teams/VPN/Store/logs, etc.) that can be enabled/hidden/overridden via config.
+- **Troubleshoot** offers 29 built-in fixes for OneDrive, Teams, networking, Windows and diagnostics; 8 are marked as requiring administrator rights. Protected machine config can customize their presentation.
 - Themeable (Auto/Light/Dark/Classic/Ocean/Forest/Sunset) with white-label branding.
 - Placeholder support in fix commands (`{{SUPPORT_EMAIL}}`, `{{COMPANY_NAME}}`, `{{PRODUCT_NAME}}`).
 - Portable deployment: single-contained, single-fx, portable, and fx outputs from one script.
 
+## One-time passwords
+
+The OTP tab stores TOTP and HOTP accounts in an encrypted vault bound to the current Windows
+user through DPAPI. Use **Add** for a provider name, account label and Base32 secret, or
+**Add QR** to scan a QR code already visible on your screen. **Pick region** limits the scan
+area. Review the detected account before selecting **Add selected**; migration QR codes
+import their accounts as one batch. QR previews contain the decoded symbol rather than a
+copy of the surrounding desktop.
+
+**Compact** shows one selected account; the list view shows all accounts. **Copy** computes
+TOTP at the current time. For HOTP, it saves the next counter before copying the current
+code. A clipboard failure after that save consumes the code; another Copy uses the next one.
+
+The default vault is `%LocalAppData%\InformationBox\otp-vault.authimo`. The user settings
+file records `otpVaultPath` and `otpCompactMode`. Keep a recovery method supplied by your
+provider: copying this DPAPI vault to another Windows account does not make it usable there.
+
+If another instance changes the vault, InformationBox rejects the stale save. Select
+**Reload** before retrying. A vault that cannot be opened leaves the other tabs available
+and is never silently replaced.
+
+OTP functionality uses the [AuthIMO NuGet package](https://www.nuget.org/packages/AuthIMO),
+which has a proprietary license and requires a separate agreement with Evotec Services.
+InformationBox's AGPL-3.0 license does not grant rights to that dependency.
+
+## Application Tabs
+
+The main window has seven tabs:
+
+| Tab | Contents |
+| --- | --- |
+| Status | Password expiry, connection and IPv4 summaries, plus device and network details. |
+| Health | Device health checks and their current results. |
+| Account | Account identity details, identity source and a copyable user principal name. |
+| OTP | Encrypted TOTP/HOTP accounts, QR import and code copying. |
+| Network | Adapter and connection details, device overview and shortcuts to network settings. |
+| Support | Configured links, local sites for the current zone and support contacts. Hidden when none are available. |
+| Troubleshoot | Built-in fixes grouped by category, confirmation prompts and command results. Hidden when no fixes are visible. |
+
 ## Screenshots & Themes
+The Windows views below use fictional sample data. The troubleshooting output is
+illustrative; no repair command was run to create it. The OTP view shows an empty
+sample account list without opening a real vault.
+
 - Main status view (default)
 
 ![Main status view](Assets/Images/InformationBox01.png)
 
-- Troubleshoot tab with live command output
+- Troubleshoot tab with sample command output
 
 ![Troubleshoot tab](Assets/Images/InformationBox02.png)
 
@@ -58,6 +101,16 @@ Modern, secret-free IT self-service desktop app for Windows. Shows device/accoun
 - System tray menu
 
 ![Tray menu](Assets/Images/InformationBox04.png)
+
+The other tabs use the same sample profile:
+
+![Health checks](Assets/Images/InformationBox05.png)
+
+![Account information](Assets/Images/InformationBox-Account.png)
+
+![Network information](Assets/Images/InformationBox-Network.png)
+
+![One-time password view](Assets/Images/InformationBox-OTP.png)
 
 ### Theme Variants
 - Forest theme
@@ -96,8 +149,10 @@ dotnet publish InformationBox/InformationBox.csproj -c Release
 
 ## Configuration Overview
 - Load order: `--config <path>` (future) → `C:\ProgramData\InformationBox\config.json` → `%APPDATA%\InformationBox\config.json` → embedded `Assets/config.default.json`.
+- The machine config is accepted only when both the file and its directory are owned by Administrators, SYSTEM, or TrustedInstaller, grant write access only to those principals, and are not reparse points. An unprotected machine config is skipped entirely. Provision the directory and file through an elevated deployment, remove inherited user write permissions, and grant ordinary users read access. Per-user UI customization belongs in `%APPDATA%\InformationBox\config.json`.
 - User preferences (theme, etc.) persist in `%LOCALAPPDATA%\InformationBox\settings.json`.
 - Dense mode is the default; all layout options are configurable.
+- Fix commands come from the built-in catalog. JSON cannot replace a command, change its `requiresAdmin` value, or add an executable fix. The elevation setting comes only from the embedded application default; runtime JSON cannot turn UAC prompts on. Presentation overrides for built-in fixes are accepted only from the protected machine config. Names, descriptions, confirmation text, and categories for administrator actions always come from the built-in catalog. Per-user config can customize the UI, but its `fixes` settings are ignored. Branding placeholders are expanded once as PowerShell literal values; tokens inside branding values remain data.
 
 ### Sample skeleton
 ```json
@@ -113,8 +168,7 @@ dotnet publish InformationBox/InformationBox.csproj -c Release
   "fixes": [],
   "tenantOverrides": {},
   "auth": { "clientId": "" },
-  "health": { "cacheSeconds": 30 },
-  "security": { "allowElevation": false }
+  "health": { "cacheSeconds": 30 }
 }
 ```
 
@@ -199,14 +253,17 @@ dotnet publish InformationBox/InformationBox.csproj -c Release
 ```
 
 - Zones resolve from `USERDNSDOMAIN`; Local Sites are auto-filtered by current zone.
+- Link and Local Site destinations accept absolute `http://` and `https://` URLs without embedded credentials. File paths and other URI schemes are ignored.
 
 ## Fix Actions
 
-Typed, override-friendly model. Leave `command` empty to reuse the built-in script; set `visible: false` to hide.
+Use a built-in action's `id` to change its order or visibility from a protected machine config. For actions that do not require administrator rights, you can also change the name, description, confirmation text, and category. Configured `command` and `requiresAdmin` values are ignored. Actions without a built-in `id` are not executed.
 
 Elevation behavior:
-- By default the app does not trigger UAC prompts; actions marked `requiresAdmin: true` run without elevation and may fail if the process isn't already elevated.
-- Set `security.allowElevation: true` to allow UAC prompts for admin actions.
+- The portable build does not trigger UAC prompts; actions marked `requiresAdmin: true` run without elevation and may fail if the process isn't already elevated.
+- Runtime JSON cannot enable UAC prompts. A custom build can set `allowElevation` in the embedded `Assets/config.default.json` before compilation.
+- The app invokes the system copy of Windows PowerShell for elevated actions. Output and errors remain in the separate PowerShell window until the user presses Enter; the Troubleshoot tab then records the exit status. Elevated output is not written to the invoking user's temporary directory.
+- The embedded `allowElevation` setting controls prompts initiated by Information Box. The built-in SFC and DISM actions follow this setting.
 
 ```json
 "fixes": [
@@ -215,7 +272,6 @@ Elevation behavior:
     "name": "Restart OneDrive",
     "description": "Close and restart OneDrive sync client",
     "category": "OneDrive",
-    "command": "",
     "confirm": "OneDrive will be restarted. Continue?",
     "visible": true,
     "order": 1
@@ -223,26 +279,46 @@ Elevation behavior:
 ]
 ```
 
-Built-ins (override by `id`):
+Built-ins (29 actions; 8 marked as requiring administrator rights in the catalog):
 
-| ID                         | Description                                  |
-| -------------------------- | -------------------------------------------- |
-| restart-onedrive           | Restart OneDrive sync client                 |
-| reset-teams-cache          | Clear Microsoft Teams cache                  |
-| clear-edge-cache           | Open Edge cache clear dialog                 |
-| clear-chrome-cache         | Open Chrome cache clear dialog               |
-| wsreset                    | Reset Microsoft Store cache                  |
-| collect-logs               | Collect diagnostics to Desktop zip           |
-| email-logs                 | Collect logs, open mailto to support         |
-| reset-vpn-adapter          | Toggle VPN adapters                          |
-| repair-outlook-teams-addin | Re-register Teams meeting add-in for Outlook |
+| ID | Description | Requires admin (catalog) |
+| --- | --- | --- |
+| restart-onedrive | Close and start OneDrive to fix simple sync glitches. | No |
+| reset-onedrive | Reset OneDrive and re-sync files. | No |
+| restart-teams | Close and restart Microsoft Teams. | No |
+| reset-teams-cache | Clear Teams cache. | No |
+| clear-edge-cache | Opens Edge cache clear dialog. | No |
+| clear-chrome-cache | Opens Chrome cache clear dialog. | No |
+| clear-firefox-cache | Opens Firefox cache clear dialog. | No |
+| restart-outlook | Close and restart Microsoft Outlook. | No |
+| clear-outlook-cache | Clears Outlook autocomplete and temporary files. | No |
+| repair-outlook-teams-addin | Re-registers the Teams meeting add-in for Outlook. | No |
+| clear-office-cache | Remove Office document cache and unsaved recovery files. | No |
+| release-renew-ip | Releases and renews IP address from DHCP. | No |
+| reset-vpn-adapter | Disables/enables VPN adapters to clear stale tunnels. | No |
+| test-connectivity | Tests network connectivity to common endpoints. | No |
+| wsreset | Runs wsreset to clear Store cache. | No |
+| restart-explorer | Restarts Windows Explorer (taskbar, desktop). | No |
+| clear-temp-files | Removes temporary files from user profile. | No |
+| collect-logs | Gather networking, device, and Azure AD status to a zip on Desktop. | No |
+| email-logs | Collects logs to Desktop, copies path, and opens email to support. | No |
+| flush-dns | Clears the DNS resolver cache (requires admin). | Yes |
+| reset-winsock | Resets Winsock catalog (may require restart). | Yes |
+| reset-network-stack | Full TCP/IP and Winsock reset (requires restart). | Yes |
+| restart-print-spooler | Restarts the Windows Print Spooler service. | Yes |
+| clear-print-queue | Clears all stuck print jobs. | Yes |
+| sfc-scan | Runs SFC /scannow to repair system files. | Yes |
+| dism-repair | Repairs Windows image using DISM. | Yes |
+| check-windows-update | Opens Windows Update settings to check for updates. | No |
+| gpupdate | Forces a user policy refresh (no elevation). | No |
+| gpupdate-admin | Refreshes computer policies (typically requires admin). | Yes |
 
-Placeholders inside commands:
+Placeholders used by built-in commands:
 - `{{SUPPORT_EMAIL}}`
 - `{{COMPANY_NAME}}`
 - `{{PRODUCT_NAME}}`
 
-Placeholders are replaced with a PowerShell-safe single-quoted literal. Use placeholders as standalone expressions (not embedded inside an existing quoted string).
+Placeholders are replaced with PowerShell-safe single-quoted literals from the active branding config.
 
 ## Password Policy
 
@@ -481,9 +557,8 @@ flowchart TD
         B1[Start PowerShell<br/>Verb = runas] --> B2[UAC Prompt]
         B2 -->|Approved| B3[Execute command]
         B2 -->|Denied| B4[Return cancelled]
-        B3 --> B5[Write output to<br/>temp file]
-        B5 --> B6[Read temp file]
-        B6 --> B7[Return CommandResult]
+        B3 --> B5[Show output in<br/>PowerShell window]
+        B5 --> B7[Return exit status]
     end
 
     style A1 fill:#4a90d9,color:#fff
@@ -501,7 +576,7 @@ flowchart TD
 
 #### Elevated Execution (`RunAsAdminAsync`)
 - Triggers UAC prompt (`Verb = "runas"`)
-- Output captured via temp file (elevated process limitation)
+- Output shown in a separate PowerShell window; the app records the exit status
 - Graceful handling of UAC cancellation (error code 1223)
 
 **Key File:** `Services/CommandRunner.cs`
@@ -534,4 +609,4 @@ InformationBox/
 
 ## License
 
-Copyright (c) Evotec. Refer to the repository license information for details.
+InformationBox is licensed under [AGPL-3.0](LICENSE). The AuthIMO dependency has its own proprietary license as described [above](#one-time-passwords).
